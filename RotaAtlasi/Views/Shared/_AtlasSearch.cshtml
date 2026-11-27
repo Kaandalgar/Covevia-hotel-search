@@ -1,0 +1,13 @@
+@model RotaAtlasi.Atlas.AtlasSearch
+<form id="arama" class="search" asp-controller="LiveHotels" asp-action="Results" method="get">
+    <label>Şehir<input asp-for="City" required /></label>
+    <label>Giriş<input asp-for="Arrival" asp-format="{0:yyyy-MM-dd}" type="date" min="@DateTime.Today.ToString("yyyy-MM-dd")" required /></label>
+    <label>Çıkış<input asp-for="Departure" asp-format="{0:yyyy-MM-dd}" type="date" min="@DateTime.Today.AddDays(1).ToString("yyyy-MM-dd")" required /></label>
+    <label>Yetişkin<input asp-for="Adults" type="number" min="1" max="12" required /></label>
+    <label>Çocuk<input asp-for="Children" type="number" min="0" max="6" required /></label>
+    <label>Para birimi<select asp-for="Currency"><option>TRY</option><option>EUR</option><option>USD</option></select></label>
+    <button type="submit">Otel ara <span aria-hidden="true">→</span></button>
+    <label class="age-field" hidden>Çocuk yaşları (0–17, virgülle ayır)<input name="childAges" value="@(Context.Request.Query["childAges"].ToString())" placeholder="Örn. 4,8" /></label>
+    <span class="search-status" role="status"></span>
+</form>
+<script src="~/js/covevia-live-form.js" asp-append-version="true" defer></script>

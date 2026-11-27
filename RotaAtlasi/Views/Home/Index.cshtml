@@ -1,0 +1,47 @@
+@using RotaAtlasi.Atlas
+@{
+    Layout = "_AtlasLayout";
+    ViewData["Title"] = "Dünyada otel ara";
+    var search = new AtlasSearch { City = Context.Request.Query["city"].ToString() };
+    var featured = new AtlasResults(search, AntalyaCatalog.Hotels);
+    var areas = new[] { ("Kaleiçi","kaleici","Taş sokaklar ve avlulu konaklar"), ("Konyaaltı","konyaalti","Dağ manzarası ve sahil yürüyüşleri"), ("Lara","lara-sahil","Kumsallar ve denize açılan teraslar") };
+}
+<link rel="stylesheet" href="~/css/covevia-discover.css" asp-append-version="true" />
+<section class="coast discover-hero"><div class="coast-copy"><p class="map-pin">Antalya, Türkiye</p><h1>Sırada hangi<br />şehir var?</h1><p>Gideceğin şehri yaz, tarihlerin için otelleri karşılaştır.</p>
+<a class="hero-link" href="#bolgeler">Bölgeleri keşfet ↓</a></div></section>
+<div class="floating"><partial name="_AtlasSearch" model="search" /></div>
+<section id="populer-sehirler" class="discover-section">
+    <h2>Popüler Şehirler</h2>
+
+    <div class="destination-grid">
+        @foreach (var (name, country, query, photo) in new[]
+                {
+                ("Paris", "Fransa", "Paris", "paris"),
+                ("Roma", "İtalya", "Rome", "roma"),
+                ("Londra", "Birleşik Krallık", "London", "londra"),
+                ("İstanbul", "Türkiye", "Istanbul", "istanbul")
+                })
+        {
+            <a class="destination-card city-@photo"
+               asp-controller="LiveHotels"
+               asp-action="Results"
+               asp-route-City="@query"
+               aria-label="@($"{name} otellerini gör")">
+
+                <div class="destination-caption">
+                    <small>@country</small>
+                    <strong>@name</strong>
+                </div>
+
+                <span class="destination-arrow" aria-hidden="true">↗</span>
+            </a>
+        }
+    </div>
+</section>
+<section id="bolgeler" class="discover-section"><h2>Antalya rehberi · Örnek bölgeler</h2>
+<div class="area-grid">@foreach(var (name,image,description) in areas){
+<a class="area-tile" asp-controller="Atlas" asp-action="Results" asp-route-City="Antalya" asp-route-area="@name">
+<img src="~/img/covevia/@(image).webp" alt="" /><div><h3>@name</h3><span>@description</span></div><b aria-hidden="true">↗</b></a>
+}</div></section>
+<section class="discover-section"><header class="section-top"><h2>Antalya’dan örnek konaklamalar</h2><a asp-controller="Atlas" asp-action="Results" asp-route-City="Antalya">Örnek kataloğu aç →</a></header>
+<partial name="_HotelCards" model="featured" /></section>

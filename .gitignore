@@ -1,0 +1,12 @@
+# Visual Studio ve derleme dosyaları
+.vs/
+bin/
+obj/
+*.user
+*.suo
+
+# Yerel ayarlar ve gizli bilgiler
+secrets.json
+.env
+.env.*
+appsettings.Local.json

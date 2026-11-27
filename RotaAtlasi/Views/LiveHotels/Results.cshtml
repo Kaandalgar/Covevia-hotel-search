@@ -1,0 +1,37 @@
+@model RotaAtlasi.Atlas.LiveResults
+@using System.Globalization
+@{
+    Layout = "_AtlasLayout";
+    ViewData["Title"] = "Canlı otel sonuçları";
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var nights = (Model.Search.Departure.Date - Model.Search.Arrival.Date).Days;
+}
+<link rel="stylesheet" href="~/css/covevia-discover.css" asp-append-version="true" />
+<div class="list-intro"><a asp-controller="Home" asp-action="Index">← Keşfet</a><h1>@(ViewData["ResolvedCity"] ?? Model.Search.City) <em>otelleri</em></h1></div>
+<partial name="_AtlasSearch" model="Model.Search" />
+@if (Model.Message is not null) { <p class="notice" role="status">@Model.Message</p><div asp-validation-summary="All"></div> }
+else
+{
+    <p class="result-count">@Model.Hotels.Length sonuç · @nights gece · @Model.Search.Adults yetişkin · @Model.Search.Children çocuk · 1 oda</p>
+    @foreach (var hotel in Model.Hotels)
+    {
+        var property = hotel.Property!;
+        var gross = property.PriceBreakdown?.GrossPrice;
+        var extra = property.PriceBreakdown?.ExcludedPrice;
+        var photo = property.PhotoUrls?.FirstOrDefault();
+        var href = Url.Action("Detail", "LiveHotels", new { id = hotel.Id, destinationId = ViewData["DestinationId"], City = Model.Search.City, Arrival = Model.Search.Arrival.ToString("yyyy-MM-dd"), Departure = Model.Search.Departure.ToString("yyyy-MM-dd"), Model.Search.Adults, Model.Search.Children, Model.Search.Currency, childAges = Context.Request.Query["childAges"].ToString() });
+        <article class="listing" data-hotel-id="@hotel.Id"><div>
+        @if (Uri.TryCreate(photo, UriKind.Absolute, out var uri) && uri.Scheme == "https")
+        { <img src="@uri.AbsoluteUri" alt="@property.Name" loading="lazy" /> }
+        </div><div class="listing-copy"><span>@(ViewData["ResolvedCity"] ?? Model.Search.City)</span><h3><a href="@href">@property.Name</a></h3>
+        @if (property.ReviewScore > 0) { <strong class="score">★ @property.ReviewScore.Value.ToString("0.0",tr)</strong> }
+        @if (property.ReviewCount > 0) { <span>@property.ReviewCount değerlendirme</span> }
+        </div><div class="offer">
+        @if (gross?.Value is decimal total && !string.IsNullOrEmpty(gross.Currency))
+        { <small>@nights gece için konaklama</small><b>@total.ToString("N2", tr) @gross.Currency</b> }
+        else { <small>Fiyat bilgisi yok</small> }
+        @if (extra?.Value is decimal fee && fee > 0) { <small>+ @fee.ToString("N2",tr) @extra.Currency vergi ve ücret</small> }
+        <a class="view-hotel" href="@href">Oteli incele →</a>
+        </div></article>
+    }
+}

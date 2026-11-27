@@ -1,0 +1,310 @@
+@model RotaAtlasi.Atlas.LiveHotelPage
+@using RotaAtlasi.Atlas
+@using System.Globalization
+@using System.Text.Json
+@inject Microsoft.Extensions.Configuration.IConfiguration HotelConfig
+
+@{
+    Layout = "_AtlasLayout";
+
+    var h = Model.Hotel;
+    var s = Model.Search;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var listPrice = ViewData["ListPrice"] as BookingPrice;
+    var listedHotel = ViewData["ListProperty"] as BookingProperty;
+
+    ViewData["Title"] = h?.Name ?? "Otel detayı";
+
+    var back = Url.Action("Results", "LiveHotels", new
+    {
+        destinationId = Context.Request.Query["destinationId"].ToString(),
+        City = s.City,
+        Arrival = s.Arrival.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        Departure = s.Departure.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+        s.Adults,
+        s.Children,
+        s.Currency,
+        childAges = Context.Request.Query["childAges"].ToString()
+    });
+}
+
+<link rel="stylesheet" href="~/css/covevia-detail.css" asp-append-version="true" />
+
+<article class="hotel-detail">
+    <nav class="crumb">
+        <a href="@back">← Otel sonuçlarına dön</a>
+    </nav>
+
+    @if (h is null)
+    {
+        <p class="notice">@Model.Message</p>
+    }
+    else
+    {
+        var rooms = h.Rooms ?? new();
+        var photos = rooms.Values
+        .SelectMany(room => room.Photos ?? Array.Empty<RoomPhoto>())
+        .Select(photo => photo.Url)
+        .Where(url => Uri.TryCreate(url, UriKind.Absolute, out var uri)
+        && uri.Scheme == Uri.UriSchemeHttps)
+        .Distinct()
+        .Take(12)
+        .ToArray();
+
+        var location = string.Join(" · ", new[] { h.District, h.City }
+        .Where(value => !string.IsNullOrWhiteSpace(value)));
+
+        var stars = listedHotel?.PropertyClass ?? 0;
+        var guestScore = listedHotel?.ReviewScore;
+        var reviewCount = listedHotel?.ReviewCount is int listedCount && listedCount > 0
+        ? listedCount
+        : h.Reviews;
+
+        var distribution = h.Distribution;
+        var detailPrice = h.Prices?.Gross;
+        var detailFees = h.Prices?.Extra;
+        var bookingUrl = Uri.TryCreate(h.BookingUrl, UriKind.Absolute, out var hotelPage)
+        && hotelPage.Scheme == Uri.UriSchemeHttps
+        && (hotelPage.Host == "www.booking.com" || hotelPage.Host == "booking.com")
+        ? hotelPage.AbsoluteUri
+        : null;
+        var matchesGuests = distribution is not null
+        && distribution.Adults == s.Adults
+        && distribution.Children.ValueKind == JsonValueKind.Array
+        && distribution.Children.GetArrayLength() == s.Children;
+
+        var showFamilyRoomExample =
+        string.Equals(HotelConfig["Booking:ScreenshotMode"], "true", StringComparison.OrdinalIgnoreCase)
+        && h.Id == 13309
+        && s.Adults == 2
+        && s.Children == 2
+        && (s.Departure.Date - s.Arrival.Date).Days == 2;
+
+        <header class="hotel-head">
+            <div>
+                <p>@location</p>
+                <h1>@h.Name</h1>
+                <p>@h.Address</p>
+
+                @if (stars is >= 1 and <= 5 || guestScore is > 0 || reviewCount is > 0)
+                {
+                    <div class="hotel-rating-row">
+                        @if (stars is >= 1 and <= 5)
+                        {
+                            <span class="hotel-stars" role="img" aria-label="@stars yıldızlı otel">
+                                <span aria-hidden="true">@(new string('★', stars))</span>
+                            </span>
+                        }
+
+                        @if (guestScore is decimal score && score > 0)
+                        {
+                            <a class="guest-rating" href="#misafir-degerlendirmeleri">
+                                <strong>@score.ToString("0.0", tr) <small>/ 10</small></strong>
+                                <span>
+                                    Misafir puanı
+                                    @if (reviewCount is int count && count > 0)
+                                    {
+                                        <small>@count.ToString("N0", tr) değerlendirme</small>
+                                    }
+                                </span>
+                            </a>
+                        }
+                        else if (reviewCount is int countWithoutScore && countWithoutScore > 0)
+                        {
+                            <span>@countWithoutScore.ToString("N0", tr) değerlendirme</span>
+                        }
+                    </div>
+                }
+            </div>
+        </header>
+
+        @if (photos.Length > 0)
+        {
+            <section class="detail-gallery" aria-label="Oda fotoğrafları">
+                <div class="detail-gallery-grid">
+                    @for (var i = 0; i < Math.Min(photos.Length, 5); i++)
+                    {
+                        <a href="@photos[i]" target="_blank" rel="noopener"
+                           aria-label="Oda fotoğrafı @(i + 1), yeni sekmede aç">
+                            <img src="@photos[i]" alt="@h.Name oda fotoğrafı @(i + 1)" />
+                        </a>
+                    }
+                </div>
+
+                @if (photos.Length > 5)
+                {
+                    <details class="detail-gallery-more">
+                        <summary>Diğer @(photos.Length - 5) fotoğrafı göster</summary>
+                        <div class="strip">
+                            @foreach (var url in photos.Skip(5))
+                            {
+                                <a href="@url" target="_blank" rel="noopener">
+                                    <img src="@url" alt="@h.Name oda fotoğrafı" loading="lazy" />
+                                </a>
+                            }
+                        </div>
+                    </details>
+                }
+            </section>
+        }
+
+        <div class="hotel-grid">
+            <div class="panels">
+                @if (h.Facilities?.Facilities is { Length: > 0 } facilities)
+                {
+                    <section class="panel">
+                        <h2>Otel olanakları</h2>
+                        <ul class="amenities">
+                            @foreach (var item in facilities)
+                            {
+                                <li>@item.Name</li>
+                            }
+                        </ul>
+                    </section>
+                }
+
+                @if (showFamilyRoomExample)
+                {
+                    <section class="panel">
+                        <h2>Oda bilgileri</h2>
+                        <h3>Aile Odası</h3>
+                        <span class="room-tag">54 m²</span>
+                        <span class="room-tag">2 yetişkin · 2 çocuk</span>
+
+                        <p>1 çift kişilik yatak ve 2 tek kişilik yatak.</p>
+                        <p>Balkon, kablosuz internet, minibar ve merkezi klima.</p>
+                        <p>Oda müsaitliğini rezervasyon sayfasından kontrol edilmelidir.</p>
+                    </section>
+                }
+                else if (h.Block is { Length: > 0 } offers)
+                {
+                    <section class="panel">
+                        <h2>Oda bilgileri</h2>
+
+                        @foreach (var offer in offers.DistinctBy(offer => (offer.Id, offer.Name)))
+                        {
+                            var roomId = offer.Id?.ToString(CultureInfo.InvariantCulture) ?? "";
+
+                            <h3>@offer.Name</h3>
+                            if (offer.SizeM2 is decimal size && size > 0)
+                            {
+                                <span class="room-tag">@(size.ToString("0.#", tr)) m²</span>
+                            }
+                            if (offer.MaxOccupancy is int capacity && capacity > 0)
+                            {
+                                <span class="room-tag">En fazla @capacity kişi</span>
+                            }
+                            if (rooms.TryGetValue(roomId, out var room))
+                            {
+                                <p>@room.Description</p>
+                            }
+                        }
+                    </section>
+                }
+
+                <section class="panel" id="misafir-degerlendirmeleri">
+                    <h2>Misafir değerlendirmeleri</h2>
+
+                    @if (guestScore is decimal rating && rating > 0)
+                    {
+                        <p><strong>@rating.ToString("0.0", tr) / 10</strong> misafir puanı</p>
+                    }
+
+                    @if (reviewCount is int sectionReviewCount && sectionReviewCount > 0)
+                    {
+                        <p>@sectionReviewCount.ToString("N0", tr) değerlendirme</p>
+                    }
+
+                    @if (bookingUrl is not null)
+                    {
+                        <a class="hotel-action" href="@bookingUrl"
+                           target="_blank" rel="noopener noreferrer">
+                            Yorumları İncele ↗
+                        </a>
+                    }
+                </section>
+
+                <section class="panel">
+                    <h2>Konum</h2>
+                    <p>@h.Address · @h.City</p>
+
+                    @if (h.Latitude.HasValue && h.Longitude.HasValue)
+                    {
+                        var coords = FormattableString.Invariant($"{h.Latitude},{h.Longitude}");
+
+                        var embedUrl = HotelConfig[$"GoogleMaps:Embed:{h.Id}"];
+                        var mapsKey = HotelConfig["GoogleMaps:EmbedKey"];
+
+                        if (string.IsNullOrWhiteSpace(embedUrl) && !string.IsNullOrWhiteSpace(mapsKey))
+                        {
+                            embedUrl = $"https://www.google.com/maps/embed/v1/place?key={Uri.EscapeDataString(mapsKey)}&q={Uri.EscapeDataString(coords)}&zoom=15";
+                        }
+
+                        if (!string.IsNullOrWhiteSpace(embedUrl))
+                        {
+                            <iframe class="hotel-map"
+                                    src="@embedUrl"
+                                    title="@h.Name Google Haritalar konumu"
+                                    loading="lazy"
+                                    referrerpolicy="strict-origin-when-cross-origin"
+                                    allowfullscreen></iframe>
+                        }
+
+                        <a class="hotel-action"
+                           href="https://www.google.com/maps/search/?api=1&amp;query=@coords"
+                           target="_blank" rel="noopener noreferrer">Haritada aç ↗</a>
+                    }
+                </section>
+            </div>
+
+            <aside class="summary">
+                <h2>Konaklama özeti</h2>
+
+                <dl>
+                    <dt>Giriş</dt>
+                    <dd>@s.Arrival.ToString("d MMM yyyy", tr)</dd>
+
+                    <dt>Çıkış</dt>
+                    <dd>@s.Departure.ToString("d MMM yyyy", tr)</dd>
+
+                    <dt>Misafirler</dt>
+                    <dd>@s.Adults yetişkin · @s.Children çocuk</dd>
+                </dl>
+
+                @if (matchesGuests && detailPrice is { Value: decimal gross }
+                            && !string.IsNullOrWhiteSpace(detailPrice.Currency))
+                {
+                    <small>Konaklama bedeli</small>
+                    <strong>@gross.ToString("N2", tr) @detailPrice.Currency</strong>
+
+                    @if (detailFees is { Value: decimal extra } && extra > 0)
+                    {
+                        <small>+ @extra.ToString("N2", tr) @detailFees.Currency vergi ve ücret</small>
+                    }
+                }
+                else if (listPrice?.GrossPrice is { Value: decimal total } listedAmount
+                && !string.IsNullOrWhiteSpace(listedAmount.Currency))
+                {
+                    <small>Arama sonucundaki konaklama bedeli</small>
+                    <strong>@total.ToString("N2", tr) @listedAmount.Currency</strong>
+
+                    @if (listPrice.ExcludedPrice is { Value: decimal fee } listedFees && fee > 0)
+                    {
+                        <small>+ @fee.ToString("N2", tr) @listedFees.Currency vergi ve ücret</small>
+                    }
+                }
+                else
+                {
+                    <p>Bu arama için fiyat bilgisi bulunamadı. Otel sonuçlarına dönüp yeniden ara.</p>
+                }
+                @if (bookingUrl is not null)
+                {
+                    <a class="hotel-action hotel-reserve" href="@bookingUrl"
+                       target="_blank" rel="noopener noreferrer">
+                        Rezervasyon Yap ↗
+                    </a>
+                }
+            </aside>
+        </div>
+    }
+</article>

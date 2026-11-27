@@ -1,0 +1,65 @@
+html {
+  font-size: 14px;
+}
+
+@media (min-width: 768px) {
+  html {
+    font-size: 16px;
+  }
+}
+
+.btn:focus, .btn:active:focus, .btn-link.nav-link:focus, .form-control:focus, .form-check-input:focus {
+  box-shadow: 0 0 0 0.1rem white, 0 0 0 0.25rem #258cfb;
+}
+
+html {
+  position: relative;
+  min-height: 100%;
+}
+
+body {
+  margin-bottom: 60px;
+}
+:root {
+    --atlas-paper: #faf7f0;
+    --atlas-ink: #192c3c;
+    --atlas-accent: #a34731;
+}
+
+body {
+    background-color: var(--atlas-paper);
+    color: var(--atlas-ink);
+}
+
+.atlas-header {
+    border-bottom: 1px solid #ded8cd;
+}
+
+.atlas-nav {
+    max-width: 1200px;
+    margin: 0 auto;
+    padding: 20px clamp(20px, 5vw, 64px);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.atlas-brand,
+.atlas-nav-link {
+    color: var(--atlas-ink);
+    text-decoration: none;
+}
+
+.atlas-brand {
+    font: bold 2rem/1 Georgia, serif;
+    letter-spacing: -0.06em;
+}
+
+    .atlas-brand span,
+    .atlas-nav-link:hover {
+        color: var(--atlas-accent);
+    }
+
+.atlas-nav-link {
+    font-weight: 600;
+}

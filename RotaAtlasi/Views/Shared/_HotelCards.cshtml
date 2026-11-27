@@ -1,0 +1,13 @@
+@model RotaAtlasi.Atlas.AtlasResults
+    <div class="cards">
+    @foreach (var hotel in Model.Hotels)
+    {
+        <article class="card">
+            <a class="card-link" href="@(Url.Action("Detail", "Atlas", new { id = hotel.Id }) + (Context.Request.QueryString.HasValue ? Context.Request.QueryString.ToString() : ""))">
+                <img src="~/img/covevia/@(hotel.Image).webp" alt="@hotel.Name için temsili konaklama fotoğrafı" />
+                <div class="card-body"><div class="line"><span>@hotel.District · Antalya</span><strong class="score">★ @hotel.Score.ToString("0.0", System.Globalization.CultureInfo.GetCultureInfo("tr-TR"))</strong></div>
+                <h2>@hotel.Name</h2><div class="card-bottom"><span><b>@hotel.Price(Model.Search.Currency)</b> / gece</span><span aria-hidden="true">↗</span></div></div>
+            </a>
+        </article>
+    }
+    </div>

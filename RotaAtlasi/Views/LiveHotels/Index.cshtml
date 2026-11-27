@@ -1,0 +1,18 @@
+﻿@model RotaAtlasi.Atlas.AtlasSearch
+
+@{
+    Layout = "_AtlasLayout";
+    ViewData["Title"] = "Oteller";
+}
+
+<link rel="stylesheet"
+      href="~/css/covevia-discover.css"
+      asp-append-version="true" />
+
+<section class="list-intro">
+    <a asp-controller="Home" asp-action="Index">← Ana sayfa</a>
+    <h1>Otel <em>ara</em></h1>
+    <p>Gitmek istediğin şehri ve seyahat tarihlerini seç.</p>
+</section>
+
+<partial name="_AtlasSearch" model="Model" />

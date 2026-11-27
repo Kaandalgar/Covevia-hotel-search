@@ -1,0 +1,15 @@
+@model RotaAtlasi.Controllers.CityChoices
+@{
+    Layout = "_AtlasLayout";
+    ViewData["Title"] = "Şehir seçimi";
+    var s = Model.Search;
+}
+<link rel="stylesheet" href="~/css/covevia-discover.css" asp-append-version="true" />
+<div class="list-intro"><a asp-controller="Home" asp-action="Index">← Ana sayfa</a><h1>Hangi şehir?</h1><p>“@s.City” araması için gideceğin yeri seç.</p></div>
+<ul>
+@foreach (var city in Model.Cities)
+{
+    var link = Url.Action("Results","LiveHotels", new { s.City, destinationId=city.DestinationId, Arrival=s.Arrival.ToString("yyyy-MM-dd"), Departure=s.Departure.ToString("yyyy-MM-dd"), s.Children, s.Adults, s.Currency, childAges=Model.ChildAges });
+    <li><a class="back" href="@link">@(city.Label ?? city.Name) · @city.CountryCode.ToUpperInvariant() →</a></li>
+}
+</ul>

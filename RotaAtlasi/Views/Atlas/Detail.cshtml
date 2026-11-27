@@ -1,0 +1,53 @@
+@model RotaAtlasi.Atlas.AtlasDetail
+@using System.Globalization
+@{
+    Layout = "_AtlasLayout";
+    var h = Model.Hotel;
+    var s = Model.Search;
+    ViewData["Title"] = h.Name;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+    var nights = (s.Departure.Date - s.Arrival.Date).Days;
+    var guests = s.Adults + s.Children;
+    decimal rate = s.Currency switch { "EUR" => h.EurPrice, "USD" => h.UsdPrice, _ => h.TryPrice };
+    string Money(decimal value) => value.ToString("N2", tr) + " " + s.Currency;
+    string Photo(string key) => Url.Content("~/img/covevia/" + key + ".webp");
+    var common = h.Id switch { 1 => "Restoran", 2 => "Lobi", _ => "Spa" };
+    var photos = new[] { (h.Image, h.Name), (h.Image+"-oda","Standart oda"), (h.Image+"-suit","Suit oda"), (h.Image+"-ortak", common) };
+    var rooms = new[] { ("Standart oda", "oda", 2, 24, rate), ("Aile süiti", "suit", 4, 42, decimal.Round(rate * 1.35m, 2)) };
+    var nearby = h.Id switch { 1 => "Hadrian Kapısı · Eski Yat Limanı", 2 => "Konyaaltı Plajı · Sahil Yaşam Parkı", _ => "Lara Plajı · Aşağı Düden Şelalesi" };
+    var comment = h.Id switch { 1 => "Sabah avluda kahvaltı etmek ve eski limana yürümek çok keyifliydi.", 2 => "Terastan dağları izlemek ve sahile yürüyerek inmek en sevdiğimiz kısımdı.", _ => "Süitin geniş terasında denize karşı kahvaltı yaptık." };
+    var count = (guests + 1) / 2;
+    var total = rate * count * nights;
+}
+<link rel="stylesheet" href="~/css/covevia-detail.css" asp-append-version="true" />
+<article class="hotel-detail">
+<nav class="crumb" aria-label="Sayfa yolu"><a asp-controller="Home" asp-action="Index">Ana sayfa</a> / <a href="@(Url.Action("Results","Atlas")+Context.Request.QueryString)">Antalya otelleri</a> / @h.Name</nav>
+<header class="hotel-head"><div><p>@h.District · Antalya</p><h1>@h.Name</h1><a href="#konum">@h.Address ↗</a></div><a class="rating" href="#yorumlar">★ @h.Score.ToString("0.0",tr) <small>/ 10</small></a></header>
+<div class="mosaic">
+@for (int i=0; i<photos.Length; i++)
+{
+    <button type="button" data-photo="@i" aria-label="@photos[i].Item2 fotoğrafını büyüt"><img src="@Photo(photos[i].Item1)" alt="@photos[i].Item2" /><span>@photos[i].Item2</span></button>
+}
+</div>
+<nav class="anchors" aria-label="Otel bölümleri"><a href="#hakkinda">Genel bakış</a><a href="#konum">Konum</a><a href="#odalar">Odalar</a><a href="#yorumlar">Değerlendirmeler</a><a href="#fotograflar">Fotoğraflar</a></nav>
+<div class="hotel-grid"><div class="panels">
+<section class="panel" id="hakkinda"><h2>Otel hakkında</h2><p>@h.Description</p><h3>Popüler özellikler</h3><ul class="amenities">@foreach(var amenity in h.Amenities){<li>✓ @amenity</li>}</ul></section>
+<section class="panel" id="konum"><h2>Otel konumu</h2><div class="map-art"><strong>⌖ @h.District</strong><small>Temsili bölge görünümü</small></div><p><b>@h.Address</b></p><p>Çevrede · @nearby</p><a class="text-link" target="_blank" rel="noopener" href="https://www.google.com/maps/search/?api=1&amp;query=@Uri.EscapeDataString(h.Address)">Bölgeyi haritada aç ↗</a></section>
+<section class="panel" id="odalar"><h2>Oda seçenekleri</h2><p>@nights gece · @s.Adults yetişkin · @s.Children çocuk</p>
+@for (int i = 0; i < rooms.Length; i++)
+{
+    var (name, image, capacity, area, price) = rooms[i];
+    var units = (guests + capacity - 1) / capacity;
+    var subtotal = price * nights * units;
+    <div class="room"><img loading="lazy" src="@Photo(h.Image+"-"+image)" alt="@name" /><div><h3>@name</h3><p>@area m² · Oda başına @capacity kişi</p><p>@units oda · Gecelik oda fiyatı @Money(price)</p><b>@Money(subtotal)</b></div><button type="button" class="pick" data-name="@name" data-count="@units" data-total="@Money(subtotal)" aria-pressed="@(i==0 ? "true" : "false")">@(i==0 ? "Seçildi" : "Odayı seç")</button></div>
+}
+</section>
+<section class="panel" id="yorumlar"><h2>Misafir değerlendirmeleri</h2><p>Örnek değerlendirmeler</p><div class="reviews"><strong>@h.Score.ToString("0.0",tr)<small>/ 10</small></strong><div>@foreach(var metric in new[] { ("Temizlik", h.Score), ("Konum", h.Score+.2m), ("Konfor", h.Score-.1m) }){<div class="metric"><label>@metric.Item1 <b>@metric.Item2.ToString("0.0",tr)</b></label><meter min="0" max="10" value="@metric.Item2.ToString(CultureInfo.InvariantCulture)" aria-label="@metric.Item1"></meter></div>}</div></div><blockquote>“@comment”</blockquote></section>
+</div>
+<aside class="summary"><h2>Konaklama özeti</h2><dl><dt>Giriş</dt><dd>@s.Arrival.ToString("d MMM yyyy",tr)</dd><dt>Çıkış</dt><dd>@s.Departure.ToString("d MMM yyyy",tr)</dd><dt>Süre</dt><dd>@nights gece</dd><dt>Misafir</dt><dd>@s.Adults yetişkin · @s.Children çocuk</dd></dl>
+<div aria-live="polite"><p id="chosen">@count oda · Standart oda</p><small>Örnek konaklama toplamı</small><strong id="total">@Money(total)</strong></div><a href="#odalar">Oda seçimine git ↓</a><small>Demo fiyatlarıdır. Vergi ve ücret bilgisi canlı sağlayıcıdan alınacaktır.</small></aside>
+</div>
+<section class="panel" id="fotograflar"><h2>@h.Name fotoğrafları</h2><div class="strip">@for(int i=0;i<photos.Length;i++){<button type="button" data-photo="@i"><img loading="lazy" src="@Photo(photos[i].Item1)" alt="" /><span>@photos[i].Item2</span></button>}</div></section>
+<dialog id="gallery" aria-label="Otel fotoğrafları"><div class="viewer"><button type="button" id="close-gallery">Kapat ×</button><img id="large-photo" alt="" /><div><button type="button" id="prev" aria-label="Önceki fotoğraf">←</button><span id="caption" aria-live="polite"></span><button type="button" id="next" aria-label="Sonraki fotoğraf">→</button></div></div></dialog>
+</article>
+<script src="~/js/covevia-detail.js" asp-append-version="true" defer></script>

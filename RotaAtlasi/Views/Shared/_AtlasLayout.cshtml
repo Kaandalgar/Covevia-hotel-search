@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>@ViewData["Title"] · Covevia</title>
+    <link rel="stylesheet" href="~/css/covevia.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/covevia-navigation.css" asp-append-version="true" />
+</head>
+<body>
+<header class="mast"><div class="wrap mast-inner">
+    <a class="brand" asp-controller="Home" asp-action="Index"><span aria-hidden="true" class="mark"></span>Covevia</a>
+    <nav class="cv-desktop" aria-label="Ana menü"><partial name="_SiteLinks" /></nav>
+    <details class="cv-mobile"><summary>Menü <span aria-hidden="true">☰</span></summary>
+        <nav aria-label="Mobil ana menü"><partial name="_SiteLinks" /></nav>
+    </details>
+</div></header>
+<main class="wrap">@RenderBody()</main>
+<footer class="cv-footer"><div class="wrap">
+<div class="cv-columns">
+    <div><a class="brand" asp-controller="Home" asp-action="Index"><span class="mark" aria-hidden="true"></span>Covevia</a>
+    <p>Şehrini seç, otelleri keşfet.</p></div>
+    <nav aria-label="Alt menü"><h2>Kısayollar</h2><partial name="_SiteLinks" /></nav>
+    <nav aria-label="Şehir kısayolları"><h2>Şehir rehberi</h2>
+    @foreach (var name in new[] { "Antalya", "Paris", "Roma", "Londra" }) {
+        <a asp-controller="Home" asp-action="Index" asp-route-city="@name" asp-fragment="arama">@name otelleri</a>
+    }</nav>
+                <div>
+                    <h2>Sosyal Medya</h2>
+                    <div class="cv-social">
+                        <partial name="_SocialLinks" />
+                    </div>
+                </div>
+            </div>
+</div>
+        <div class="cv-baseline">
+            <span>© @DateTime.Today.Year Covevia</span>
+
+            @if (string.Equals(ViewContext.RouteData.Values["controller"]?.ToString(),
+                        "LiveHotels", StringComparison.OrdinalIgnoreCase))
+            {
+                <span>Otel verileri · Booking COM / RapidAPI</span>
+            }
+        </div>
+</div></footer>
+<script src="~/js/covevia-navigation.js" asp-append-version="true" defer></script>
+</body>
+</html>

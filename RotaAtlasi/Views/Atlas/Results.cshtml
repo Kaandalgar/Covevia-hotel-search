@@ -1,0 +1,35 @@
+@model RotaAtlasi.Atlas.AtlasResults
+@using System.Globalization
+@using System.Linq
+@{
+    Layout = "_AtlasLayout";
+    ViewData["Title"] = "Otel sonuçları";
+    var search = Model.Search;
+    var tr = CultureInfo.GetCultureInfo("tr-TR");
+}
+<link rel="stylesheet" href="~/css/covevia-discover.css" asp-append-version="true" />
+<div class="list-intro"><a asp-controller="Home" asp-action="Index">← Keşfet</a><h1>@search.City <em>otelleri</em></h1></div>
+<partial name="_AtlasSearch" model="search" />
+@if (!ViewData.ModelState.IsValid) { <div class="notice" asp-validation-summary="All"></div> }
+else if (Model.Hotels.Length == 0) { <p class="notice">Bu şehir için örnek konaklama bulunamadı. Antalya ile aramayı deneyebilirsin.</p> }
+else {
+<div class="compare-layout" id="catalog">
+<aside class="filters"><h2>Filtreler</h2><label>Bölge<select id="area"><option value="">Tüm bölgeler</option>@foreach(var name in Model.Hotels.Select(h => h.District).Distinct()){<option>@name</option>}</select></label>
+<label>Misafir puanı<select id="score"><option value="0">Tüm puanlar</option><option value="9">9 ve üzeri</option><option value="9.3">9,3 ve üzeri</option></select></label><button type="button" class="plain" id="clear-filters">Filtreleri temizle</button></aside>
+<section><div class="sort-row"><h2 id="result-count" aria-live="polite">@Model.Hotels.Length otel</h2><label>Sırala <select id="sort"><option value="default">Önerilen</option><option value="price">En düşük fiyat</option><option value="rating">En yüksek puan</option></select></label></div>
+<div id="hotel-list">
+@foreach(var hotel in Model.Hotels) {
+    var rate = search.Currency switch { "EUR" => hotel.EurPrice, "USD" => hotel.UsdPrice, _ => hotel.TryPrice };
+    var href = Url.Action("Detail","Atlas",new {id = hotel.Id}) + Context.Request.QueryString;
+    <article class="listing" data-area="@hotel.District" data-price="@rate" data-score="@hotel.Score.ToString(CultureInfo.InvariantCulture)">
+    <a href="@href" tabindex="-1" aria-hidden="true"><img src="~/img/covevia/@(hotel.Image).webp" alt="" /></a>
+    <div class="listing-copy"><span>@hotel.District · Antalya</span><h3><a href="@href">@hotel.Name</a></h3>
+    <p class="benefits">@string.Join(" · ",hotel.Amenities)</p><label><input type="checkbox" class="compare-choice" aria-label="@hotel.Name karşılaştırmaya ekle" /> Karşılaştır</label></div>
+    <div class="offer"><strong class="score">★ @hotel.Score.ToString("0.0",tr)</strong><b class="night-price">@hotel.Price(search.Currency)</b><small>oda / gece</small><a class="view-hotel" href="@href">Oteli incele →</a></div></article>
+}
+</div><p class="notice" id="empty" hidden>Bu filtrelere uygun otel bulunamadı.</p>
+<div class="compare-bar" hidden><span id="selected-count" aria-live="polite"></span><button type="button" id="open-compare" disabled>Yan yana karşılaştır</button></div>
+</section></div>
+<dialog id="compare-dialog"><header class="section-top"><h2>Otelleri karşılaştır</h2><button type="button" class="plain" id="close-compare">Kapat ×</button></header><div class="table-scroll"><table><caption>Seçtiğin otellerin konaklama bilgileri</caption><thead></thead><tbody></tbody></table></div></dialog>
+<script src="~/js/covevia-discover.js" asp-append-version="true" defer></script>
+}
